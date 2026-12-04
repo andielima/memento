@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Memento</title>
+    <meta name="theme-color" content="#ffffff">
+    <meta name="description" content="Anote o que você fez, não o que deveria ter feito.">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icons/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;700&family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1 class="brand">MEMENTO</h1>
+            <button class="icon-btn" id="btn-backup" aria-label="Backup dos dados" title="Backup">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            </button>
+        </header>
+
+        <main class="tab-content">
+            <!-- ABA 1: TO DO -->
+            <section id="tab-todo" class="tab-section">
+                <div class="date-display">
+                    <span class="date-weekday" data-today-weekday></span>
+                    <span class="date-full-text" data-today-label></span>
+                </div>
+
+                <div class="input-card">
+                    <div class="input-row">
+                        <input type="text" id="todo-input" placeholder="Preciso fazer..." enterkeyhint="done" autocomplete="off">
+                        <button class="color-circle-picker" id="todo-color-preview" data-color-for="todo" aria-label="Escolher cor"></button>
+                        <div class="color-dropdown" id="todo-color-dropdown"></div>
+                    </div>
+                    <div class="input-actions-row">
+                        <button class="repeat-chip" id="todo-repeat-btn" aria-label="Repetição"></button>
+                        <button class="primary-btn" id="btn-add-todo">Adicionar</button>
+                    </div>
+                </div>
+
+                <ul id="todo-list" class="task-list"></ul>
+
+                <button class="section-label section-toggle" id="recurring-label" aria-expanded="false" hidden><span>Recorrente:</span><svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+                <ul id="sleeping-list" class="task-list sleeping-list" hidden></ul>
+            </section>
+
+            <!-- ABA 2: DONE -->
+            <section id="tab-done" class="tab-section active">
+                <div class="date-display">
+                    <span class="date-weekday" data-today-weekday></span>
+                    <span class="date-full-text" data-today-label></span>
+                </div>
+
+                <div class="input-card">
+                    <div class="input-row">
+                        <input type="text" id="done-input" placeholder="O que você já fez?" enterkeyhint="done" autocomplete="off">
+                        <button class="color-circle-picker" id="done-color-preview" data-color-for="done" aria-label="Escolher cor"></button>
+                        <div class="color-dropdown" id="done-color-dropdown"></div>
+                    </div>
+                    <div class="input-actions-row">
+                        <div class="retroactive-container">
+                            <span class="retro-label">Quando fez?</span>
+                            <button class="custom-date-clicker" id="date-btn"><span id="date-btn-text">Hoje</span></button>
+                            <input type="hidden" id="done-retro-date">
+                        </div>
+                        <button class="primary-btn" id="btn-add-done">Registrar</button>
+                    </div>
+                </div>
+
+                <p class="list-caption" id="done-caption"></p>
+                <ul id="done-list" class="task-list done-mode"></ul>
+            </section>
+
+            <!-- ABA 3: CALENDAR -->
+            <section id="tab-calendar" class="tab-section">
+                <div class="filter-wrapper">
+                    <input type="search" id="calendar-filter" placeholder="Buscar o que já fiz" autocomplete="off">
+                </div>
+                <div class="filter-summary" id="filter-summary" hidden></div>
+
+                <div class="calendar-toggle">
+                    <button id="btn-view-month" class="toggle-btn active">Month</button>
+                    <button id="btn-view-day" class="toggle-btn">Day</button>
+                </div>
+
+                <div id="calendar-month-view" class="calendar-wrapper">
+                    <div class="calendar-header-nav">
+                        <button class="nav-arrow" id="btn-prev-month" aria-label="Mês anterior">❮</button>
+                        <button class="month-title-btn" id="calendar-month-title" title="Voltar para hoje"></button>
+                        <button class="nav-arrow" id="btn-next-month" aria-label="Próximo mês">❯</button>
+                    </div>
+                    <div class="weekdays">
+                        <div>dom</div><div>seg</div><div>ter</div><div>qua</div><div>qui</div><div>sex</div><div>sáb</div>
+                    </div>
+                    <div id="calendar-days-grid" class="days-grid"></div>
+                </div>
+
+                <div id="calendar-day-view" class="calendar-wrapper" hidden>
+                    <div class="calendar-header-nav day-nav">
+                        <button class="nav-arrow" id="btn-prev-day" aria-label="Dia anterior">❮</button>
+                        <span id="calendar-day-title"></span>
+                        <button class="nav-arrow" id="btn-next-day" aria-label="Próximo dia">❯</button>
+                    </div>
+                    <ul id="history-day-list" class="task-list done-mode margin-top-day"></ul>
+                    <button class="ghost-btn" id="btn-add-on-day">+ Registrar algo neste dia</button>
+                </div>
+            </section>
+        </main>
+
+        <nav class="tabs-nav-container">
+            <div class="tabs-nav">
+                <button class="tab-btn active" data-tab="done">Done</button>
+                <button class="tab-btn" data-tab="todo">To Do</button>
+                <button class="tab-btn" data-tab="calendar">Calendar</button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Folha de edição / backup -->
+    <div class="sheet-backdrop" id="sheet-backdrop" hidden></div>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" hidden>
+        <div class="sheet-handle"></div>
+        <div id="sheet-body"></div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <input type="file" id="import-file" accept="application/json,.json" hidden>
+
+    <script src="script.js"></script>
+</body>
+</html>
