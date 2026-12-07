@@ -950,6 +950,93 @@ function changeMonth(dir) {
     renderCalendar();
 }
 
+/* ---------- Gestos no calendário ---------- */
+
+function slideIn(node, dir) {
+    node.classList.remove('slide-next', 'slide-prev');
+    void node.offsetWidth; // reinicia a animação
+    node.classList.add(dir > 0 ? 'slide-next' : 'slide-prev');
+}
+
+function shiftDay(dir) {
+    if (dir > 0 && selectedDay >= currentDay) return; // não passa de hoje
+    selectedDay = addDays(selectedDay, dir);
+    renderCalendar();
+    slideIn($('history-day-list'), dir);
+}
+
+function shiftMonth(dir) {
+    changeMonth(dir);
+    slideIn($('calendar-days-grid'), dir);
+}
+
+function toggleCalendarView() {
+    switchCalendarView(calendarView === 'month' ? 'day' : 'month');
+}
+
+// Dois toques: alterna Month/Day. Deslizar (só no Day): troca de dia.
+function setupCalendarGestures() {
+    const area = document.querySelector('.tab-content');
+    const onCalendar = () => $('tab-calendar').classList.contains('active');
+    const interactive = 'button, input, a, label, li:not(.empty-state), .filter-summary';
+    let start = null;
+    let lastTap = null;
+    let lastToggle = 0;
+
+    // Toque duplo: no Calendar alterna Month/Day; no Done e no To Do abre o teclado para anotar
+    function onDoubleTap() {
+        if (onCalendar()) { toggleCalendarView(); return; }
+        const input = $('tab-done').classList.contains('active') ? $('done-input') : $('todo-input');
+        area.scrollTop = 0;
+        input.focus();
+    }
+
+    area.addEventListener('touchstart', e => {
+        if (e.touches.length !== 1) { start = null; return; }
+        const t = e.touches[0];
+        start = { x: t.clientX, y: t.clientY, time: Date.now(), target: e.target };
+    }, { passive: true });
+
+    area.addEventListener('touchend', e => {
+        if (!start) return;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - start.x;
+        const dy = t.clientY - start.y;
+        const dt = Date.now() - start.time;
+        const fromInput = start.target.closest('input');
+        start = null;
+
+        // Deslizar para os lados: só no modo Day
+        if (onCalendar() && calendarView === 'day' && !fromInput && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && dt < 700) {
+            lastTap = null;
+            shiftDay(dx < 0 ? 1 : -1); // para a esquerda = próximo dia
+            return;
+        }
+
+        // Toque (para detectar o toque duplo)
+        if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && dt < 350) {
+            if (e.target.closest(interactive)) { lastTap = null; return; }
+            const now = Date.now();
+            if (lastTap && now - lastTap.time < 350 &&
+                Math.abs(t.clientX - lastTap.x) < 40 && Math.abs(t.clientY - lastTap.y) < 40) {
+                lastTap = null;
+                lastToggle = now;
+                e.preventDefault();
+                onDoubleTap();
+            } else {
+                lastTap = { time: now, x: t.clientX, y: t.clientY };
+            }
+        }
+    });
+
+    // No computador: duplo clique com o mouse
+    area.addEventListener('dblclick', e => {
+        if (Date.now() - lastToggle < 600) return;
+        if (e.target.closest(interactive)) return;
+        onDoubleTap();
+    });
+}
+
 function goToToday() {
     const d = new Date();
     calYear = d.getFullYear();
@@ -1252,7 +1339,7 @@ function openSettings() {
         ]));
         body.appendChild(el('p', {
             class: 'sheet-text',
-            text: `Seus registros ficam guardados só neste celular (${state.done.length} feitos, ${state.todos.length} lembretes). ` +
+            text: 'Seus registros ficam guardados só neste celular. ' +
                   'Salve um backup de vez em quando: se limpar os dados do navegador ou trocar de celular, é com ele que você recupera tudo.'
         }));
         body.appendChild(el('button', { class: 'primary-btn wide', text: '⬇ Salvar backup', onclick: exportBackup }));
@@ -1360,13 +1447,12 @@ function init() {
     $('calendar-filter').addEventListener('input', renderCalendar);
     $('btn-view-month').addEventListener('click', () => switchCalendarView('month'));
     $('btn-view-day').addEventListener('click', () => switchCalendarView('day'));
-    $('btn-prev-month').addEventListener('click', () => changeMonth(-1));
-    $('btn-next-month').addEventListener('click', () => changeMonth(1));
+    $('btn-prev-month').addEventListener('click', () => shiftMonth(-1));
+    $('btn-next-month').addEventListener('click', () => shiftMonth(1));
     $('calendar-month-title').addEventListener('click', goToToday);
-    $('btn-prev-day').addEventListener('click', () => { selectedDay = addDays(selectedDay, -1); renderCalendar(); });
-    $('btn-next-day').addEventListener('click', () => {
-        if (selectedDay < currentDay) { selectedDay = addDays(selectedDay, 1); renderCalendar(); }
-    });
+    $('btn-prev-day').addEventListener('click', () => shiftDay(-1));
+    $('btn-next-day').addEventListener('click', () => shiftDay(1));
+    setupCalendarGestures();
     $('btn-add-on-day').addEventListener('click', () => openAddOnDay(selectedDay));
 
     $('btn-settings').addEventListener('click', openSettings);

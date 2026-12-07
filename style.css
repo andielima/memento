@@ -1076,3 +1076,11 @@ li.completing .check-circle { background: var(--item-color); border-color: var(-
 .sheet-colors .color-opt { width: 28px; height: 28px; }
 :root[data-theme="dark"] .color-opt { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
 :root[data-theme="dark"] .color-opt.selected { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary); }
+
+/* ===== Gestos do calendário ===== */
+.tab-content { touch-action: pan-y; }
+.slide-next { animation: slideNext .22s ease; }
+.slide-prev { animation: slidePrev .22s ease; }
+@keyframes slideNext { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
+@keyframes slidePrev { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .slide-next, .slide-prev { animation: none; } }
