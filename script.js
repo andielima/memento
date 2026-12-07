@@ -9,7 +9,11 @@ const STORAGE_KEY = 'meuapp-v1';
 const PALETTE = [
     '#ffb7b2', '#ffdac1', '#e2f0cb', '#b5ead7', '#c7ceea',
     '#ff9aa2', '#ffb3ba', '#baffc9', '#bae1ff', '#e8def8',
-    '#f3eef9', '#e0dbec', '#d2cbd4', '#9f96a6', '#4a4450'
+    '#f3eef9', '#e0dbec', '#d2cbd4', '#9f96a6', '#4a4450',
+    // cores mais fortes
+    '#e5484d', '#f76b15', '#ffc53d', '#46a758', '#12a594',
+    '#3e63dd', '#8e4ec6', '#d6409f', '#a3185b', '#a0704a',
+    '#0090ff', '#8db600', '#d9a400', '#5b6b82', '#1f1f24'
 ];
 
 const WEEKDAY_SHORT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -1152,9 +1156,100 @@ function refreshDoneViews() {
 
 /* ---------- Backup ---------- */
 
-function openBackup() {
+/* ---------- Ajustes: tema e tamanho da letra ---------- */
+
+// Tamanhos de letra disponíveis (em px); 16 é o padrão
+const FONT_STEPS = [13, 14, 15, 16, 17, 18, 19, 20, 22];
+const OLD_FONT = { s: 14, m: 16, l: 18, xl: 20 };
+
+function currentFontPx() {
+    const f = state.prefs.fontSize;
+    if (typeof f === 'number') return f;
+    return OLD_FONT[f] || 16;
+}
+const THEMES = [['light', 'Claro'], ['dark', 'Escuro'], ['auto', 'Automático']];
+const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+function applyPrefs() {
+    const root = document.documentElement;
+    let theme = state.prefs.theme || 'light';
+    if (theme === 'auto') theme = darkQuery && darkQuery.matches ? 'dark' : 'light';
+    root.dataset.theme = theme;
+    root.style.fontSize = currentFontPx() + 'px';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#10182b' : '#ffffff');
+}
+
+if (darkQuery) {
+    const onSystemTheme = () => { if (state.prefs.theme === 'auto') applyPrefs(); };
+    if (darkQuery.addEventListener) darkQuery.addEventListener('change', onSystemTheme);
+    else if (darkQuery.addListener) darkQuery.addListener(onSystemTheme);
+}
+
+function segmentedSetting(options, current, onPick, renderLabel) {
+    const seg = el('div', { class: 'segmented settings-seg' });
+    options.forEach(([value, label], i) => {
+        const b = el('button', { class: 'seg-btn' + (value === current ? ' active' : ''), 'aria-label': label });
+        if (renderLabel) renderLabel(b, value, label, i); else b.textContent = label;
+        b.addEventListener('click', () => {
+            seg.querySelectorAll('.seg-btn').forEach(x => x.classList.remove('active'));
+            b.classList.add('active');
+            onPick(value, label);
+        });
+        seg.appendChild(b);
+    });
+    return seg;
+}
+
+function openSettings() {
     openSheet(body => {
-        body.appendChild(el('h2', { class: 'sheet-title', text: 'Backup dos seus dados' }));
+        body.appendChild(el('h2', { class: 'sheet-title', text: 'Ajustes' }));
+
+        // Tamanho da letra: A− / A+
+        const minus = el('button', { class: 'font-step', 'aria-label': 'Diminuir letra' }, [
+            el('span', { class: 'font-sample small', text: 'A' }), el('span', { class: 'font-sign', text: '−' })
+        ]);
+        const plus = el('button', { class: 'font-step', 'aria-label': 'Aumentar letra' }, [
+            el('span', { class: 'font-sample big', text: 'A' }), el('span', { class: 'font-sign', text: '+' })
+        ]);
+        const value = el('span', { class: 'font-value' });
+        function paintFont() {
+            const px = currentFontPx();
+            let i = FONT_STEPS.indexOf(px);
+            if (i < 0) i = FONT_STEPS.indexOf(16);
+            value.textContent = `${Math.round(px / 16 * 100)}%`;
+            minus.disabled = i <= 0;
+            plus.disabled = i >= FONT_STEPS.length - 1;
+        }
+        function stepFont(dir) {
+            let i = FONT_STEPS.indexOf(currentFontPx());
+            if (i < 0) i = FONT_STEPS.indexOf(16);
+            i = Math.max(0, Math.min(FONT_STEPS.length - 1, i + dir));
+            state.prefs.fontSize = FONT_STEPS[i];
+            saveState(); applyPrefs(); paintFont();
+        }
+        minus.addEventListener('click', () => stepFont(-1));
+        plus.addEventListener('click', () => stepFont(1));
+        paintFont();
+        body.appendChild(el('div', { class: 'settings-head' }, [
+            el('div', { class: 'setting-title', text: 'Tamanho da letra' })
+        ]));
+        body.appendChild(el('div', { class: 'font-stepper' }, [minus, value, plus]));
+
+        // Tema
+        body.appendChild(el('div', { class: 'settings-head' }, [
+            el('div', { class: 'setting-title', text: 'Tema' })
+        ]));
+        body.appendChild(segmentedSetting(THEMES, state.prefs.theme || 'light', value => {
+            state.prefs.theme = value;
+            saveState(); applyPrefs();
+        }));
+        body.appendChild(el('p', { class: 'setting-sub', text: 'No automático, o app segue o modo claro ou escuro do celular.' }));
+
+        // Backup
+        body.appendChild(el('div', { class: 'settings-head settings-divider' }, [
+            el('div', { class: 'setting-title', text: 'Backup' })
+        ]));
         body.appendChild(el('p', {
             class: 'sheet-text',
             text: `Seus registros ficam guardados só neste celular (${state.done.length} feitos, ${state.todos.length} lembretes). ` +
@@ -1274,7 +1369,7 @@ function init() {
     });
     $('btn-add-on-day').addEventListener('click', () => openAddOnDay(selectedDay));
 
-    $('btn-backup').addEventListener('click', openBackup);
+    $('btn-settings').addEventListener('click', openSettings);
     $('import-file').addEventListener('change', e => {
         const file = e.target.files[0];
         if (file) importBackup(file);
@@ -1287,6 +1382,7 @@ function init() {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDayChange(); });
     setInterval(checkDayChange, 60 * 1000);
 
+    applyPrefs();
     renderAll();
 
     // Abre na última aba usada

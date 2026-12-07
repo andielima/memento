@@ -1,6 +1,6 @@
 // Service worker: deixa o Memento abrir mesmo sem internet.
 // Quando mudar algum arquivo do app, aumente o número da versão abaixo.
-const CACHE = 'memento-v1';
+const CACHE = 'memento-v5';
 
 const APP_FILES = [
     './',

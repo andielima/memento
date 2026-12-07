@@ -5,6 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Memento</title>
     <meta name="theme-color" content="#ffffff">
+    <script>
+        // Aplica tema e tamanho de letra antes de desenhar a tela (evita "piscar")
+        (function () {
+            try {
+                var p = (JSON.parse(localStorage.getItem('meuapp-v1')) || {}).prefs || {};
+                var t = p.theme || 'light';
+                if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                document.documentElement.dataset.theme = t;
+                var map = { s: 14, m: 16, l: 18, xl: 20 };
+                var px = typeof p.fontSize === 'number' ? p.fontSize : (map[p.fontSize] || 16);
+                document.documentElement.style.fontSize = px + 'px';
+            } catch (e) {}
+        })();
+    </script>
     <meta name="description" content="Anote o que você fez, não o que deveria ter feito.">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -18,8 +32,8 @@
     <div class="app-container">
         <header>
             <h1 class="brand">MEMENTO</h1>
-            <button class="icon-btn" id="btn-backup" aria-label="Backup dos dados" title="Backup">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            <button class="icon-btn" id="btn-settings" aria-label="Ajustes" title="Ajustes">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h4"/><path d="M12 17h8"/><circle cx="10" cy="17" r="2"/></svg>
             </button>
         </header>
 
